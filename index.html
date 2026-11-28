@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Presence And User Awareness</title>
+  <title>Collaborative Text Editor (CRDT)</title>
   <style>
     .presence-bar {
       margin: 10px 0;
@@ -193,7 +193,7 @@
       if (reconnectTimeout) clearTimeout(reconnectTimeout);
 
       const proto = location.protocol === "https:" ? "wss" : "ws";
-      const host = "localhost:8000";
+      const host = location.protocol === "file:" ? "localhost:8000" : location.host;
       const socket = new WebSocket(`${proto}://${host}/ws/${docId}`);
       ws = socket;
 
@@ -203,6 +203,7 @@
 
         if (data.type === "init") {
           // reset connect attempt count on a successfull init
+          remoteCursors = {};
           ReconnectAttempts = 0;
           clientId = data.client_id;
           items = data.crdt_state;
@@ -216,6 +217,12 @@
         }
         else if (data.type === "presence") {
           currentUsers = data.users;
+          const activeClientIDs = new Set(data.users.map((u) => u.client_id));
+          for (const clientId in remoteCursors) {
+            if (!activeClientIDs.has(clientId)) {
+              delete remoteCursors[clientId];
+            }
+          }
           renderPresence();
         }
         else if (data.type === "cursor") {
@@ -223,12 +230,17 @@
           renderPresence();
         }
       }
-      socket.onclose = () => {
+      socket.onclose = (event) => {
         if (ws !== socket) return;
         editor.disabled = true;
+        userCountSpan.textContent = 0;
+        if (event.code === 4004) {
+          userListSpan.textContent = "Document not found (4004)";
+          console.warn("Connection Rejected: Document ID does not exist.");
+          return;
+        }
         lastSentPos = null;
         userListSpan.textContent = "Disconnected";
-        userCountSpan.textContent = 0;
         const delay = Math.min(1000 * Math.pow(2, ReconnectAttempts), maxReconnectDelay);
         console.log(`Connection dropped. Reconnecting in ${delay / 1000}s.... (Attempt ${ReconnectAttempts + 1})`)
         ReconnectAttempts++;

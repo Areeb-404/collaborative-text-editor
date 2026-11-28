@@ -216,6 +216,3 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
-pyproject.toml
-.gitignore
-uv.lock

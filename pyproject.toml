@@ -1,0 +1,10 @@
+[project]
+name = "collaborative-text-editor"
+version = "0.1.0"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "asyncpg>=0.31.0",
+    "fastapi[standard]>=0.141.1",
+    "websockets>=17.1",
+    "python-dotenv"
+]
